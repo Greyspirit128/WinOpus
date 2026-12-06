@@ -1,0 +1,129 @@
+<UserControl x:Class="Opus4Net.DopusLister"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#AAAAAA" FontFamily="Consolas" FontSize="12">
+    <Border BorderThickness="2" BorderBrush="#FFFFFF">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="22"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="24"/>
+            </Grid.RowDefinitions>
+
+            <!-- Top Status / Role Bar -->
+            <Border x:Name="HeaderBar" Grid.Row="0" Background="#0055AA" Padding="6,1"
+                    MouseLeftButtonDown="HeaderBar_Click" Cursor="Hand">
+                <DockPanel>
+                    <TextBlock x:Name="RoleBadge" Text="SOURCE" Foreground="#FFFFFF" FontWeight="Bold"
+                               Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatsText" Text="0 dirs, 0 files" Foreground="#FFFFFF"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Main area: edge borders + file list (no drive strip) -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="6"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left edge — behaviour set in code (outside=parent, inside=root) -->
+                <Border x:Name="LeftEdge" Grid.Column="0" Background="#888888" Cursor="Hand"
+                        MouseLeftButtonDown="LeftEdge_Click"
+                        MouseRightButtonDown="LeftEdge_Click"
+                        MouseEnter="Edge_Enter" MouseLeave="Edge_Leave">
+                    <Border BorderThickness="1,0,0,0" BorderBrush="#FFFFFF"/>
+                </Border>
+
+                <!-- File List -->
+                <ListView x:Name="FileListView" Grid.Column="1"
+                          Background="#AAAAAA" Foreground="#000000"
+                          BorderThickness="0" SelectionMode="Extended"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          PreviewMouseLeftButtonDown="FileListView_PreviewMouseDown"
+                          MouseDoubleClick="FileListView_DoubleClick"
+                          SelectionChanged="FileListView_SelectionChanged"
+                          KeyDown="FileListView_KeyDown">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="1,0"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Height" Value="18"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#0055AA"/>
+                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Name" Width="220"
+                                            HeaderContainerStyle="{StaticResource OpusHeader}">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="#000000"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                            <Setter Property="Foreground" Value="#003399"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Size" Width="78"
+                                            DisplayMemberBinding="{Binding DisplaySize}"
+                                            HeaderContainerStyle="{StaticResource OpusHeader}"/>
+                            <GridViewColumn Header="Date" Width="118"
+                                            DisplayMemberBinding="{Binding DisplayDate}"
+                                            HeaderContainerStyle="{StaticResource OpusHeader}"/>
+                            <GridViewColumn Header="Attr" Width="70"
+                                            DisplayMemberBinding="{Binding DisplayAttr}"
+                                            HeaderContainerStyle="{StaticResource OpusHeader}"/>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+
+                <!-- Right edge — behaviour set in code -->
+                <Border x:Name="RightEdge" Grid.Column="2" Background="#888888" Cursor="Hand"
+                        MouseLeftButtonDown="RightEdge_Click"
+                        MouseRightButtonDown="RightEdge_Click"
+                        MouseEnter="Edge_Enter" MouseLeave="Edge_Leave">
+                    <Border BorderThickness="0,0,1,0" BorderBrush="#222222"/>
+                </Border>
+            </Grid>
+
+            <!-- Bottom Path Bar -->
+            <Grid Grid.Row="2" Background="#999999">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button Content="↑" Width="26" Style="{StaticResource OpusButton}"
+                        ToolTip="Parent Directory" Click="ParentBtn_Click"/>
+                <TextBox x:Name="PathTextBox" Grid.Column="1" Style="{StaticResource PathBox}"
+                         Margin="2,1" KeyDown="PathTextBox_KeyDown"/>
+                <Button Content="⌂" Grid.Column="2" Width="26" Style="{StaticResource OpusButton}"
+                        ToolTip="Root of current drive" Click="RootBtn_Click"/>
+                <Button Content="◎" Grid.Column="3" Width="26" Style="{StaticResource OpusButton}"
+                        ToolTip="All Drives" Click="DrivesBtn_Click"/>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

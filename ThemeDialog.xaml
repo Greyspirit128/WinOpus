@@ -1,0 +1,47 @@
+<Window x:Class="Opus4Net.ThemeDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Colours &amp; Theme"
+        Height="520" Width="520"
+        WindowStartupLocation="CenterOwner" Background="#AAAAAA"
+        FontFamily="Consolas" ResizeMode="NoResize">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="INTERFACE COLOURS  (#RRGGBB)" FontWeight="Bold" Margin="0,0,0,8"/>
+
+                <Grid x:Name="ColourGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="36"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- rows filled in code -->
+                </Grid>
+
+                <Separator Margin="0,16,0,12"/>
+                <TextBlock Text="PRESETS" FontWeight="Bold" Margin="0,0,0,6"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Classic" Width="110" Height="26" Margin="0,0,6,0"
+                            Style="{StaticResource OpusButton}" Click="PresetClassic_Click"/>
+                    <Button Content="Dark" Width="80" Height="26" Margin="0,0,6,0"
+                            Style="{StaticResource OpusButton}" Click="PresetDark_Click"/>
+                    <Button Content="Amiga Workbench" Width="130" Height="26"
+                            Style="{StaticResource OpusButton}" Click="PresetAmiga_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Width="90" Height="28" Margin="0,0,8,0"
+                    Style="{StaticResource OpusButton}" IsCancel="True" Click="Cancel_Click"/>
+            <Button Content="Apply" Width="90" Height="28"
+                    Style="{StaticResource OpusButton}" IsDefault="True" Click="Apply_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

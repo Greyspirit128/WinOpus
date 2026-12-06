@@ -1,0 +1,46 @@
+<Window x:Class="Opus4Net.DriveEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Drive Mappings"
+        Height="420" Width="640"
+        WindowStartupLocation="CenterOwner" Background="#AAAAAA"
+        FontFamily="Consolas" ResizeMode="CanResizeWithGrip">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="Automatic drives (C:, D:, …) always appear in the left column. Add manual mappings below (folders, network paths, etc.). Right-click any drive button in the bank to page through all drives."/>
+
+        <DataGrid x:Name="DriveGrid" Grid.Row="1"
+                  AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                  HeadersVisibility="Column" SelectionMode="Single"
+                  Background="#CCCCCC" BorderBrush="#333" FontSize="12">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="90"/>
+                <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="*"/>
+                <DataGridTextColumn Header="Bg" Binding="{Binding BackgroundHex}" Width="80"/>
+                <DataGridTextColumn Header="Fg" Binding="{Binding ForegroundHex}" Width="70"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+            <Button Content="Add" Width="70" Height="26" Style="{StaticResource OpusButton}" Click="Add_Click" Margin="0,0,6,0"/>
+            <Button Content="Remove" Width="70" Height="26" Style="{StaticResource OpusButton}" Click="Remove_Click" Margin="0,0,6,0"/>
+            <Button Content="Browse…" Width="80" Height="26" Style="{StaticResource OpusButton}" Click="Browse_Click" Margin="0,0,12,0"/>
+            <Button Content="Bg Colour…" Width="90" Height="26" Style="{StaticResource OpusButton}" Click="BgColor_Click" Margin="0,0,6,0"/>
+            <Button Content="Fg Colour…" Width="90" Height="26" Style="{StaticResource OpusButton}" Click="FgColor_Click"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Width="90" Height="28" Margin="0,0,8,0"
+                    Style="{StaticResource OpusButton}" IsCancel="True" Click="Cancel_Click"/>
+            <Button Content="Save" Width="90" Height="28"
+                    Style="{StaticResource OpusButton}" IsDefault="True" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

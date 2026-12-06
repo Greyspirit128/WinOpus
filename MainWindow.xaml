@@ -1,0 +1,90 @@
+<Window x:Class="Opus4Net.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Opus4Net"
+        Title="WinOpus" Height="760" Width="1280"
+        Background="#888888" FontFamily="Consolas"
+        WindowStartupLocation="CenterScreen">
+
+    <DockPanel>
+        <Menu DockPanel.Dock="Top" Background="#CCCCCC" FontFamily="Consolas" FontSize="12">
+            <MenuItem Header="_Project">
+                <MenuItem Header="_Configure…" Click="MenuConfigure_Click"/>
+                <Separator/>
+                <MenuItem Header="Edit _Buttons…" Click="EditButtons_Click"/>
+                <MenuItem Header="Edit _Drives…" Click="EditDrives_Click"/>
+                <MenuItem Header="C_olours…" Click="Theme_Click"/>
+                <MenuItem Header="Button bank _layout…" Click="MenuLayout_Click"/>
+                <MenuItem Header="_Reload configuration" Click="ReloadButtons_Click"/>
+                <Separator/>
+                <MenuItem Header="_About WinOpus…" Click="MenuAbout_Click"/>
+                <Separator/>
+                <MenuItem Header="E_xit" Click="MenuExit_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Function">
+                <MenuItem Header="_Rescan" Click="MenuRescan_Click"/>
+                <MenuItem Header="_Swap panes" Click="MenuSwap_Click"/>
+                <Separator/>
+                <MenuItem Header="Select _All" Click="MenuSelectAll_Click"/>
+                <MenuItem Header="_None" Click="MenuNone_Click"/>
+                <MenuItem Header="_Invert" Click="MenuInvert_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="22"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="168"/>
+            </Grid.RowDefinitions>
+
+            <Border x:Name="TopBar" Grid.Row="0" Background="#0055AA" Padding="8,2">
+                <DockPanel>
+                    <TextBlock x:Name="TopTitle" Text="WinOpus"
+                               Foreground="#FFFFFF" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TopStatusClock" Foreground="#FFFFFF" HorizontalAlignment="Right"
+                               VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <local:DopusLister x:Name="LeftLister" Grid.Column="0"/>
+                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#555555"
+                              ResizeBehavior="PreviousAndNext"/>
+                <local:DopusLister x:Name="RightLister" Grid.Column="2"/>
+            </Grid>
+
+            <!-- Button bank: fixed drive column | function grid -->
+            <Border x:Name="ButtonBankBorder" Grid.Row="2" BorderThickness="2" BorderBrush="#FFFFFF"
+                    Background="#777777" Margin="2" Padding="2">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <!-- Drive column: always left, fixed width -->
+                        <ColumnDefinition x:Name="DriveColDef" Width="88"/>
+                        <ColumnDefinition Width="3"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" BorderBrush="#222222" BorderThickness="1" Background="#666666">
+                        <DockPanel>
+                            <TextBlock x:Name="DrivePageLabel" DockPanel.Dock="Bottom"
+                                       Text="1/1" FontSize="10" Foreground="#DDDDDD"
+                                       HorizontalAlignment="Center" Margin="0,2,0,1"/>
+                            <!-- Rows = DriveSlotsPerPage (6); fills full height -->
+                            <UniformGrid x:Name="DriveColumnGrid" Rows="6" Columns="1"/>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" BorderBrush="#222222" BorderThickness="1" Background="#666666">
+                        <UniformGrid x:Name="ButtonBankGrid" Rows="6" Columns="4"/>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,0 +1,206 @@
+<Window x:Class="Opus4Net.ButtonEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Button Bank Editor — WinOpus"
+        Height="700" Width="1020"
+        WindowStartupLocation="CenterOwner" Background="#AAAAAA"
+        FontFamily="Consolas" ResizeMode="CanResizeWithGrip">
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="8"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- LEFT: Button list -->
+        <Border Grid.Column="0" BorderBrush="#FFFFFF" BorderThickness="2" Background="#999999">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="  BUTTONS  (LMB / RMB functions)" FontWeight="Bold"
+                           Background="#0055AA" Foreground="White" Padding="6,4"/>
+                <ListBox x:Name="ButtonList" Background="#CCCCCC" BorderThickness="0"
+                         SelectionChanged="ButtonList_SelectionChanged"
+                         DisplayMemberPath="DisplayLabel"
+                         FontSize="12" Margin="2"/>
+            </DockPanel>
+        </Border>
+
+        <!-- RIGHT: Function editor -->
+        <Border Grid.Column="2" BorderBrush="#FFFFFF" BorderThickness="2" Background="#BBBBBB">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="10" x:Name="EditorPanel" IsEnabled="False">
+
+                    <TextBlock Text="BUTTON APPEARANCE" FontWeight="Bold" Margin="0,0,0,6"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="50"/>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="50"/>
+                            <ColumnDefinition Width="80"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="Label:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="LabelBox" Grid.Column="1" Margin="4,2" Style="{StaticResource PathBox}"/>
+                        <TextBlock Grid.Column="2" Text="Bg:" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,4,0"/>
+                        <TextBox x:Name="BgBox" Grid.Column="3" Margin="0,2" Style="{StaticResource PathBox}" ToolTip="#RRGGBB"/>
+                        <TextBlock Grid.Column="4" Text="Fg:" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,4,0"/>
+                        <TextBox x:Name="FgBox" Grid.Column="5" Margin="0,2" Style="{StaticResource PathBox}" ToolTip="#RRGGBB"/>
+
+                        <TextBlock Grid.Row="1" Text="Tooltip:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TooltipBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="5" Margin="4,2" Style="{StaticResource PathBox}"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Pick Bg…" Width="80" Height="24" Style="{StaticResource OpusButton}" Click="BgColour_Click" Margin="0,0,6,0"/>
+                        <Button Content="Pick Fg…" Width="80" Height="24" Style="{StaticResource OpusButton}" Click="FgColour_Click"/>
+                    </StackPanel>
+
+                    <Separator Margin="0,2,0,8"/>
+
+                    <!-- LEFT CLICK -->
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="LEFT CLICK  (primary)" FontWeight="Bold" Foreground="#003399"/>
+                        <CheckBox x:Name="LeftSequenceCheck" Content="Sequence (multi-line)"
+                                  DockPanel.Dock="Right" VerticalAlignment="Center"
+                                  ToolTip="When checked, each line is a separate function executed in order"/>
+                    </DockPanel>
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Type:" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LeftType" Grid.Column="1" Margin="4,2" SelectedIndex="0"
+                                  SelectionChanged="FunctionType_Changed">
+                            <ComboBoxItem Content="Internal command"/>
+                            <ComboBoxItem Content="External program"/>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="LeftCmdLabel" Text="Command:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="LeftCmdBox" Grid.Column="1" Margin="4,2" Style="{StaticResource PathBox}"/>
+                        <Button Grid.Column="2" Content="…" Width="28" Height="24" Margin="2,0,0,0"
+                                Style="{StaticResource OpusButton}" Click="BrowseLeftExe_Click"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="LeftArgsLabel" Text="Arguments:" VerticalAlignment="Top" Margin="0,4,0,0"/>
+                        <TextBox x:Name="LeftArgsBox" Grid.Column="1" Margin="4,2" Style="{StaticResource PathBox}"
+                                 AcceptsReturn="True" Height="72" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 ToolTip="One command per line when Sequence is enabled. Use || on a single line as alternative."/>
+                    </Grid>
+
+                    <Separator Margin="0,2,0,8"/>
+
+                    <!-- RIGHT CLICK -->
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="RIGHT CLICK  (secondary)  — classic Opus dual-function buttons" FontWeight="Bold" Foreground="#883300"/>
+                        <CheckBox x:Name="RightSequenceCheck" Content="Sequence"
+                                  DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Type:" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="RightType" Grid.Column="1" Margin="4,2" SelectedIndex="0"
+                                  SelectionChanged="FunctionType_Changed">
+                            <ComboBoxItem Content="Internal command"/>
+                            <ComboBoxItem Content="External program"/>
+                            <ComboBoxItem Content="(none)"/>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="RightCmdLabel" Text="Command:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="RightCmdBox" Grid.Column="1" Margin="4,2" Style="{StaticResource PathBox}"/>
+                        <Button Grid.Column="2" Content="…" Width="28" Height="24" Margin="2,0,0,0"
+                                Style="{StaticResource OpusButton}" Click="BrowseRightExe_Click"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Arguments:" VerticalAlignment="Top" Margin="0,4,0,0"/>
+                        <TextBox x:Name="RightArgsBox" Grid.Column="1" Margin="4,2" Style="{StaticResource PathBox}"
+                                 AcceptsReturn="True" Height="56" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"/>
+                    </Grid>
+
+                    <Separator Margin="0,2,0,8"/>
+
+                    <!-- TOKENS -->
+                    <TextBlock Text="TOKENS  (double-click or select + Insert)" FontWeight="Bold" Margin="0,0,0,4"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ListBox x:Name="TokenList" Height="150" Background="#DDDDDD" FontSize="11"
+                                 MouseDoubleClick="TokenList_DoubleClick">
+                            <ListBoxItem Tag="{}{s}" Content="{}{s}        Source path"/>
+                            <ListBoxItem Tag="{}{d}" Content="{}{d}        Destination path"/>
+                            <ListBoxItem Tag="{}{p}" Content="{}{p}        Parent of source"/>
+                            <ListBoxItem Tag="{}{f}" Content="{}{f}        First selected (full path, quoted)"/>
+                            <ListBoxItem Tag="{}{F}" Content="{}{F}        All selected (full paths, quoted)"/>
+                            <ListBoxItem Tag="{}{fu}" Content="{}{fu}       First selected (full path, unquoted)"/>
+                            <ListBoxItem Tag="{}{o}" Content="{}{o}        First selected name (quoted)"/>
+                            <ListBoxItem Tag="{}{O}" Content="{}{O}        All selected names"/>
+                            <ListBoxItem Tag="{}{ou}" Content="{}{ou}       First selected name (unquoted)"/>
+                            <ListBoxItem Tag="{}{n}" Content="{}{n}        Number of selected items"/>
+                            <ListBoxItem Tag="{}{ext}" Content="{}{ext}      Extension of first file"/>
+                            <ListBoxItem Tag="{}{size}" Content="{}{size}     Size of first file (bytes)"/>
+                            <ListBoxItem Tag="{}{date}" Content="{}{date}     Current date (yyyy-MM-dd)"/>
+                            <ListBoxItem Tag="{}{time}" Content="{}{time}     Current time (HH:mm:ss)"/>
+                            <ListBoxItem Tag="{}{Rs}" Content="{}{Rs&quot;…&quot;}   Ask for a string"/>
+                            <ListBoxItem Tag="{}{Rp}" Content="{}{Rp&quot;…&quot;}   Ask for a path"/>
+                            <ListBoxItem Tag="{}{Rf}" Content="{}{Rf&quot;…&quot;}   Ask for a filename"/>
+                            <ListBoxItem Tag="{}{env:}" Content="{}{env:VAR}  Environment variable"/>
+                        </ListBox>
+                        <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
+                            <Button Content="→ Left Args" Width="110" Height="24" Margin="0,0,0,4"
+                                    Style="{StaticResource OpusButton}" Click="InsertLeft_Click"/>
+                            <Button Content="→ Right Args" Width="110" Height="24"
+                                    Style="{StaticResource OpusButton}" Click="InsertRight_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Margin="0,10,0,0" FontSize="11" Foreground="#333" TextWrapping="Wrap"
+                               Text="Sequences: put one command per line (or separate with ||). Example:&#x0a;  COPY&#x0a;  RESCAN&#x0a;Right-click on a bank button runs the secondary function (classic Opus behaviour)."/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="Reset to Defaults" Width="140" Height="28" Margin="0,0,12,0"
+                    Style="{StaticResource OpusButton}" Click="Reset_Click"/>
+            <Button Content="Cancel" Width="90" Height="28" Margin="0,0,8,0"
+                    Style="{StaticResource OpusButton}" IsCancel="True" Click="Cancel_Click"/>
+            <Button Content="Save All" Width="100" Height="28"
+                    Style="{StaticResource OpusButton}" IsDefault="True" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

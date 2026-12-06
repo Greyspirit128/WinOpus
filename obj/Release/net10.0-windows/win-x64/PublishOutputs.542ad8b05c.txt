@@ -1,0 +1,5 @@
+C:\Claude2\Opus4Net\dist\framework-dependent\WinOpus.exe
+C:\Claude2\Opus4Net\dist\framework-dependent\WinOpus.dll
+C:\Claude2\Opus4Net\dist\framework-dependent\WinOpus.deps.json
+C:\Claude2\Opus4Net\dist\framework-dependent\WinOpus.runtimeconfig.json
+C:\Claude2\Opus4Net\dist\framework-dependent\WinOpus.pdb
