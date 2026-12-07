@@ -1,2 +1,0 @@
-C:\Claude2\Opus4Net\dist\self-contained-single-exe\WinOpus.pdb
-C:\Claude2\Opus4Net\dist\self-contained-single-exe\WinOpus.exe
