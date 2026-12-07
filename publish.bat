@@ -4,7 +4,9 @@ echo  WinOpus Publish Script
 echo ========================================
 echo.
 
-if exist dist rmdir /s /q dist
+rem Clear only our own output folders (anything else in dist\ is kept)
+if exist dist\framework-dependent rmdir /s /q dist\framework-dependent
+if exist dist\self-contained-single-exe rmdir /s /q dist\self-contained-single-exe
 
 echo [1/2] Framework-dependent (tiny, needs .NET 10 Desktop Runtime)...
 dotnet publish -c Release -r win-x64 --no-self-contained -o dist\framework-dependent

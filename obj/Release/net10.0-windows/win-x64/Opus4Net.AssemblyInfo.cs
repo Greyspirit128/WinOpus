@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyDescriptionAttribute("WinOpus — dual-pane file manager inspired by classic Amiga directory tools")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("4.17.1.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("4.17.1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("4.17.1+b5d04980a669a24e75eac475577584bd3054689f")]
 [assembly: System.Reflection.AssemblyProductAttribute("WinOpus")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WinOpus")]
 [assembly: System.Reflection.AssemblyVersionAttribute("4.17.1.0")]

@@ -68,9 +68,9 @@
                     <!-- LEFT CLICK -->
                     <DockPanel Margin="0,0,0,4">
                         <TextBlock Text="LEFT CLICK  (primary)" FontWeight="Bold" Foreground="#003399"/>
-                        <CheckBox x:Name="LeftSequenceCheck" Content="Sequence (multi-line)"
+                        <CheckBox x:Name="LeftSequenceCheck" Content="Also split steps on ||"
                                   DockPanel.Dock="Right" VerticalAlignment="Center"
-                                  ToolTip="When checked, each line is a separate function executed in order"/>
+                                  ToolTip="Each line is always a separate step. Tick this to also treat || on a line as a step separator."/>
                     </DockPanel>
                     <Grid Margin="0,0,0,4">
                         <Grid.ColumnDefinitions>
@@ -104,15 +104,16 @@
                         <TextBox x:Name="LeftArgsBox" Grid.Column="1" Margin="4,2" Style="{StaticResource PathBox}"
                                  AcceptsReturn="True" Height="72" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto"
-                                 ToolTip="One command per line when Sequence is enabled. Use || on a single line as alternative."/>
+                                 ToolTip="Internal: arguments for the command, or one step per line. External: the program's arguments."/>
                     </Grid>
+                    <WrapPanel x:Name="LeftFlagsPanel" Margin="84,0,0,8"/>
 
                     <Separator Margin="0,2,0,8"/>
 
                     <!-- RIGHT CLICK -->
                     <DockPanel Margin="0,0,0,4">
                         <TextBlock Text="RIGHT CLICK  (secondary)  — classic Opus dual-function buttons" FontWeight="Bold" Foreground="#883300"/>
-                        <CheckBox x:Name="RightSequenceCheck" Content="Sequence"
+                        <CheckBox x:Name="RightSequenceCheck" Content="Also split steps on ||"
                                   DockPanel.Dock="Right" VerticalAlignment="Center"/>
                     </DockPanel>
                     <Grid Margin="0,0,0,4">
@@ -149,6 +150,7 @@
                                  AcceptsReturn="True" Height="56" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto"/>
                     </Grid>
+                    <WrapPanel x:Name="RightFlagsPanel" Margin="84,0,0,8"/>
 
                     <Separator Margin="0,2,0,8"/>
 
@@ -161,24 +163,27 @@
                         </Grid.ColumnDefinitions>
                         <ListBox x:Name="TokenList" Height="150" Background="#DDDDDD" FontSize="11"
                                  MouseDoubleClick="TokenList_DoubleClick">
-                            <ListBoxItem Tag="{}{s}" Content="{}{s}        Source path"/>
-                            <ListBoxItem Tag="{}{d}" Content="{}{d}        Destination path"/>
-                            <ListBoxItem Tag="{}{p}" Content="{}{p}        Parent of source"/>
-                            <ListBoxItem Tag="{}{f}" Content="{}{f}        First selected (full path, quoted)"/>
-                            <ListBoxItem Tag="{}{F}" Content="{}{F}        All selected (full paths, quoted)"/>
-                            <ListBoxItem Tag="{}{fu}" Content="{}{fu}       First selected (full path, unquoted)"/>
-                            <ListBoxItem Tag="{}{o}" Content="{}{o}        First selected name (quoted)"/>
-                            <ListBoxItem Tag="{}{O}" Content="{}{O}        All selected names"/>
-                            <ListBoxItem Tag="{}{ou}" Content="{}{ou}       First selected name (unquoted)"/>
-                            <ListBoxItem Tag="{}{n}" Content="{}{n}        Number of selected items"/>
-                            <ListBoxItem Tag="{}{ext}" Content="{}{ext}      Extension of first file"/>
-                            <ListBoxItem Tag="{}{size}" Content="{}{size}     Size of first file (bytes)"/>
-                            <ListBoxItem Tag="{}{date}" Content="{}{date}     Current date (yyyy-MM-dd)"/>
-                            <ListBoxItem Tag="{}{time}" Content="{}{time}     Current time (HH:mm:ss)"/>
-                            <ListBoxItem Tag="{}{Rs}" Content="{}{Rs&quot;…&quot;}   Ask for a string"/>
-                            <ListBoxItem Tag="{}{Rp}" Content="{}{Rp&quot;…&quot;}   Ask for a path"/>
-                            <ListBoxItem Tag="{}{Rf}" Content="{}{Rf&quot;…&quot;}   Ask for a filename"/>
-                            <ListBoxItem Tag="{}{env:}" Content="{}{env:VAR}  Environment variable"/>
+                            <ListBoxItem Tag="{}{s}" Content="{}{s}      Source directory"/>
+                            <ListBoxItem Tag="{}{d}" Content="{}{d}      Destination directory"/>
+                            <ListBoxItem Tag="{}{p}" Content="{}{p}      Parent of source"/>
+                            <ListBoxItem Tag="{}{f}" Content="{}{f}      First selected entry, with path (deselected)"/>
+                            <ListBoxItem Tag="{}{F}" Content="{}{F}      All selected entries, with paths (deselected)"/>
+                            <ListBoxItem Tag="{}{fu}" Content="{}{fu}     First entry, with path (stays selected)"/>
+                            <ListBoxItem Tag="{}{Fu}" Content="{}{Fu}     All entries, with paths (stay selected)"/>
+                            <ListBoxItem Tag="{}{o}" Content="{}{o}      First selected name (deselected)"/>
+                            <ListBoxItem Tag="{}{O}" Content="{}{O}      All selected names (deselected)"/>
+                            <ListBoxItem Tag="{}{ou}" Content="{}{ou}     First name (stays selected)"/>
+                            <ListBoxItem Tag="{}{Ou}" Content="{}{Ou}     All names (stay selected)"/>
+                            <ListBoxItem Tag="{}{n}" Content="{}{n}      Number of selected entries"/>
+                            <ListBoxItem Tag="{}{ext}" Content="{}{ext}    Extension of first file"/>
+                            <ListBoxItem Tag="{}{size}" Content="{}{size}   Size of first file (bytes)"/>
+                            <ListBoxItem Tag="{}{date}" Content="{}{date}   Current date (yyyy-MM-dd)"/>
+                            <ListBoxItem Tag="{}{time}" Content="{}{time}   Current time (HH:mm:ss)"/>
+                            <ListBoxItem Tag="{}{Rs}" Content="{}{Rs}     Text requester   {RsTitle: Default}"/>
+                            <ListBoxItem Tag="{}{Rd}" Content="{}{Rd}     Directory requester"/>
+                            <ListBoxItem Tag="{}{Rf}" Content="{}{Rf}     File requester"/>
+                            <ListBoxItem Tag="{}{RF}" Content="{}{RF}     Multi-select file requester"/>
+                            <ListBoxItem Tag="{}{env:}" Content="{}{env:}   Environment variable {env:VAR}"/>
                         </ListBox>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
                             <Button Content="→ Left Args" Width="110" Height="24" Margin="0,0,0,4"
@@ -189,7 +194,7 @@
                     </Grid>
 
                     <TextBlock Margin="0,10,0,0" FontSize="11" Foreground="#333" TextWrapping="Wrap"
-                               Text="Sequences: put one command per line (or separate with ||). Example:&#x0a;  COPY&#x0a;  RESCAN&#x0a;Right-click on a bank button runs the secondary function (classic Opus behaviour)."/>
+                               Text="Steps: one per line, e.g.&#x0a;  COPY&#x0a;  PARENT&#x0a;Requester defaults can use [o] [f] [s] [d], e.g. {RsNew name:[o].bak}&#x0a;The working directory of external programs is the source directory (or the destination with CD destination)."/>
                 </StackPanel>
             </ScrollViewer>
         </Border>

@@ -36,3 +36,8 @@ C:\claude2\opus4net\obj\Release\net10.0-windows\refint\WinOpus.dll
 C:\claude2\opus4net\obj\Release\net10.0-windows\WinOpus.pdb
 C:\claude2\opus4net\obj\Release\net10.0-windows\Opus4Net.genruntimeconfig.cache
 C:\claude2\opus4net\obj\Release\net10.0-windows\ref\WinOpus.dll
+C:\claude2\opus4net\obj\Release\net10.0-windows\LayoutDialog.baml
+C:\claude2\opus4net\obj\Release\net10.0-windows\RenameDialog.baml
+C:\claude2\opus4net\obj\Release\net10.0-windows\LayoutDialog.g.cs
+C:\claude2\opus4net\obj\Release\net10.0-windows\RenameDialog.g.cs
+C:\claude2\opus4net\obj\Release\net10.0-windows\Opus4Net.sourcelink.json

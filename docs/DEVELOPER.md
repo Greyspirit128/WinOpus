@@ -1,133 +1,114 @@
 # WinOpus — Developer Guide
 
-## Overview
-
-WPF (.NET 10) dual-pane file manager (project folder/namespace may still say Opus4Net; the product name is WinOpus).
-
-**Goals of the architecture**
-
-- Keep the classic dual-lister + programmable button bank model.
-- Make buttons and themes data-driven (`buttons.json`, `theme.json`).
-- Prefer small, focused classes over a large framework.
-- Stay on WPF for rapid UI work and good Windows integration.
+WPF (.NET 10, `net10.0-windows`) dual-pane file manager. The project folder and namespace are `Opus4Net`; the product and assembly name is WinOpus.
+Behaviour follows the Directory Opus 4 manual (`docs/DirOpus4Manual.pdf`) where it makes sense on Windows.
 
 ---
 
-## Project layout
+## Layout
 
 ```
 Opus4Net/
-├── App.xaml / App.xaml.cs          Application entry + shared styles
-├── MainWindow.xaml(.cs)           Shell: dual listers + button bank + clock
-├── DopusLister.xaml(.cs)          One directory pane (drive strip, list, path bar)
-├── CommandEngine.cs               Parses and runs button / keyboard commands
-├── Models.cs                      FileSystemEntry, DopusButton, UiTheme, …
-├── ButtonEditorWindow.*           Rich button configuration UI
-├── ThemeDialog.*                  Colour / theme editor
-├── ProgressWindow.*               Simple progress UI for copy/move/delete
-├── InputDialog.*                  Replacement for VB InputBox
-├── publish.bat                    Framework-dependent + self-contained publish
-├── docs/
-│   ├── USER.md                    End-user documentation
-│   └── DEVELOPER.md               This file
-└── README.md                      Short overview
+├── Core/                      UI-free logic (no WPF references), unit-testable
+│   ├── FileOps.cs             Copy / move / delete engine with safety checks
+│   ├── PathSafety.cs          Drive-root, same/sub-path, valid-name checks
+│   ├── TokenExpander.cs       {s} {f} {Rs…} … argument sequences
+│   ├── WildcardRename.cs      DOpus * rename rules
+│   └── AmigaPattern.cs        AmigaDOS wildcard → Regex (Select)
+├── CommandEngine.cs           Runs button functions: internal verbs + external programs
+├── MainWindow.xaml(.cs)       Shell: listers, drive column, button bank, config load/save
+├── DopusLister.xaml(.cs)      One directory window
+├── Dialogs.cs                 ChoiceDialog, DispatcherFileOpUi, Requesters, TextViewer
+├── Models.cs                  FileSystemEntry, DopusButton, FunctionFlags, UiTheme,
+│                              LayoutSettings, DefaultButtons
+├── ButtonEditorWindow.*       Button editor (functions, flags, tokens)
+├── LayoutDialog.*             Options: bank size, replace policy, delete behaviour
+├── ThemeDialog.*, ColorPickerDialog.*, DriveEditorWindow.*, RenameDialog.*,
+│   InputDialog.*, ProgressWindow.*, ConfigureHubWindow.*
+└── docs/
 ```
 
 ---
 
-## Core types
-
-### `FileSystemEntry`
-Represents one row in a lister (file or directory).  
-Implements `INotifyPropertyChanged` for selection binding.
-
-### `DopusButton`
-Persisted button definition:
-
-| Field | Role |
-|-------|------|
-| `Label`, `BackgroundHex`, `ForegroundHex`, `Tooltip` | Appearance |
-| `LeftCommand` / `RightCommand` | Full command string(s) the engine runs |
-| `LeftArgs` / `RightArgs` | Structured args (editor round-trip) |
-| `LeftIsExternal` / `RightIsExternal` | Hint for the editor |
-| `LeftIsSequence` / `RightIsSequence` | Multi-step execution |
-
-At runtime the main window combines structured fields into a single string via `BuildCommand()` and passes it to `CommandEngine.ExecuteAsync`.
-
-### `UiTheme`
-All major UI colours. Loaded/saved as `theme.json`. Applied by `MainWindow.ApplyTheme()` and `DopusLister.ApplyTheme()` / `ApplyRoleColors()`.
-
-### `CommandEngine`
-- Expands prompt tokens (`{Rs…}`, `{Rp…}`, `{Rf…}`) first (cancel aborts).
-- Expands path/file/env tokens.
-- Supports multi-line sequences and `||` separators.
-- Dispatches internal verbs; everything else is treated as an external process.
-- Shows `ProgressWindow` for long filesystem operations.
-
----
-
-## Command execution flow
+## Command flow
 
 ```
 Button click / key
-    → MainWindow.BuildCommand(button, left|right)
-    → CommandEngine.ExecuteAsync(raw)
-         → split into steps (newlines / ||)
-         → for each step:
-              ExpandPromptTokens  (may return null → abort)
-              Expand path + file + env tokens
-              switch (verb) → internal handler
-                            → else LaunchExternal
+  → MainWindow.BuildFunction(button, right)  → (commands, flags, splitPipes)
+  → CommandEngine.ExecuteAsync
+       steps = lines (and "||" when splitPipes)
+       for each step:
+         internal verb? → TokenExpander.Expand(args) → RunInternalAsync
+         else           → TokenExpander.Prepare (requesters asked once)
+                          → per entry (Do all files) or batched {F} → LaunchAsync
+       a step returning false (error, cancel, ABORT) stops the function
+       then Rescan source / dest flags
 ```
 
-### Adding a new internal command
+`BuildFunction` rules:
+- External: `"program" args`, with argument lines joined by spaces.
+- Internal: `COMMAND args`. If the args have several lines, the command (if any) is the first step and each line is a further step.
 
-1. Add a `case "MYCMD":` in `CommandEngine.ExecuteSingleAsync`.
-2. Optionally document it in `docs/USER.md`.
-3. Optionally add a default button that uses it.
+### File operations
 
-### Adding a new token
+`CommandEngine.TransferAsync` / `DeleteAsync`:
+1. Refuse anything on the `DRIVES:` list (`RefuseDrives`).
+2. Collect new names (Copy As / Move As / Clone).
+3. `FileOps.ValidateTransfer` per item: drive roots, invalid names, same location, directory into itself.
+4. `RunJobAsync` shows `ProgressWindow`, disables the main window (`SetBusy`), and runs `FileOps` on a worker thread.
+   Questions (overwrite, errors, protected files, free space) go through `DispatcherFileOpUi`, which marshals to the UI thread.
+5. Completed entries are deselected; failed ones stay selected. Windows are refreshed, keeping the selection.
 
-1. Expand it in `CommandEngine` (path block or `ExpandFileTokens`).
-2. Add a `ListBoxItem` in `ButtonEditorWindow.xaml` so users can insert it.
-3. Document it in `docs/USER.md`.
+`FileOps` guarantees:
+- It never recurses into reparse points (junctions or symlinked directories). When deleting, it removes the link itself.
+- A move deletes the source only when every file arrived (no skips, errors, or skipped links).
+- On the same volume, a move is a rename (`Directory.Move` / `File.Move`). A clash with an existing directory falls back to copy-merge-delete.
+- Cancellation (Abort) is checked between files.
+- The Recycle Bin uses `Microsoft.VisualBasic.FileIO.FileSystem`, which is part of the base .NET runtime (no extra package).
+
+### Tokens
+
+`TokenExpander` works in a single regex pass, so inserted text (file names, requester answers) is never expanded again.
+`Prepare()` asks the requesters once and keeps the answers in placeholder slots. `PreparedCommand.Expand()` can then run per entry.
+`TokenContext.Consumed` collects the entries used by `{f}` `{F}` `{o}` `{O}`, so the engine can deselect them.
 
 ---
 
-## UI structure
+## Directory window (`DopusLister`)
 
-### MainWindow
-- Top bar (title + clock/memory)
-- Two `DopusLister` controls + splitter
-- Button bank (`UniformGrid` 4×7) built in code from `_buttons`
-- Owns theme + button config load/save
+- Selection is `FileSystemEntry.IsSelected`, bound to `ListViewItem.IsSelected`. `ListView.SelectedItems` is not used.
+- Mouse handling replaces the ListView's own: click toggles, drag paints the new state, double-click undoes the first toggle and opens the entry.
+  Clicks outside items (header, scrollbar) fall through to normal behaviour.
+- `LoadDirectoryAsync` reads on a worker thread and only commits on success. A generation counter drops stale results.
+  `RefreshAsync()` reselects entries by name.
+- Activated by mouse (either button) or keyboard focus, so keyboard commands act on the window the user is in.
+- Theme colours are `DynamicResource`s (`SelBg`, `SelFg`, `DirFg`, `FileFg`), replaced in `ApplyTheme`.
+  `ListViewItem` has a plain template so Windows' own selection colours don't override them.
 
-### DopusLister
-- Header (role badge + stats)
-- Vertical drive strip (`StackPanel` of buttons)
-- `ListView` + `GridView` for entries
-- Path bar (Parent / path text / Root / Drives)
-- Raises `Activated` and `FileDoubleClicked`
-- Selection: prefers `ListView.SelectedItems`; keeps `FileSystemEntry.IsSelected` in sync
+---
 
-### Styles
-Defined in `App.xaml`:
+## Adding things
 
-- `OpusButton` — classic raised bevel look
-- `DriveButton` — narrow drive-strip variant
-- `PathBox` — path/argument text boxes
-- `OpusHeader` — list column headers
+**Internal command**: add the verb to `CommandEngine.InternalVerbs`, add a `case` in `RunInternalAsync`, and document it in `docs/USER.md`.
+
+**Token**: add a case in `TokenExpander.Resolve` (or `TryParseRequester` for requesters), a `ListBoxItem` in `ButtonEditorWindow.xaml`, and a line in `docs/USER.md`.
+
+**Function flag**: add a value to `FunctionFlags`, an entry in `ButtonEditorWindow.FlagInfo`, and handle it in `CommandEngine`.
+
+**Default button**: edit `DefaultButtons.Create()` in `Models.cs`. It is the only definition; the editor's Reset uses it too.
 
 ---
 
 ## Persistence
 
-| File | Format | Written by |
-|------|--------|------------|
-| `buttons.json` | `List<DopusButton>` | MainWindow / ButtonEditor |
-| `theme.json` | `UiTheme` | MainWindow / ThemeDialog |
+| File | Type | Notes |
+|------|------|-------|
+| `buttons.json` | `List<DopusButton>` | Flags are stored as numbers. A blank colour means the theme default |
+| `theme.json` | `UiTheme` | A file without `ThemeVersion` gets a one-time migration |
+| `drives.json` | `List<DriveButton>` | `IsAutomatic=false`: manual mapping. `IsAutomatic=true`: colour override for that drive letter |
+| `layout.json` | `LayoutSettings` | Bank size, `ReplacePolicy`, `DeleteToRecycleBin`, `ConfirmDelete` |
 
-Both use `System.Text.Json` with indented output. Paths are relative to `AppContext.BaseDirectory`.
+All files use `System.Text.Json`, indented, in `AppContext.BaseDirectory`.
 
 ---
 
@@ -135,46 +116,21 @@ Both use `System.Text.Json` with indented output. Paths are relative to `AppCont
 
 ```bat
 dotnet build -c Release
+publish.bat
 ```
 
-`publish.bat` produces:
-
-1. **Framework-dependent** (`dist\framework-dependent\`) — small, needs .NET 10 Desktop Runtime  
-2. **Self-contained single-file** (`dist\self-contained-single-exe\`) — larger, no runtime required
-
-Target framework: `net10.0-windows` with `UseWPF`.
+`publish.bat` writes `dist\framework-dependent\` (needs the .NET 10 Desktop Runtime) and `dist\self-contained-single-exe\`. It only clears those two folders.
 
 ---
 
-## Design notes & future work
+## Not done yet
 
-**Current intentional limits**
+- Column-header sorting, name filter, drag-and-drop / Click-M-Click between windows
+- Buffers (DOpus' directory history), DirTree, Search, Comment/Protect/DateStamp equivalents
+- Filetype actions beyond "text → viewer, everything else → Windows association"
 
-- No Native AOT (WPF support is limited).
-- No drag-and-drop between panes yet.
-- Column header click sorting is prepared in the lister but not fully wired.
-- No bookmarks / hotlist / filters.
-- Sequences are linear only (no conditions beyond `ABORT`).
+## Conventions
 
-**Good next steps**
-
-1. Wire `GridViewColumnHeader` click → sort `Entries` (or a `CollectionView`).
-2. Simple filter box per lister (name pattern).
-3. Drag-drop Source → Destination using the existing COPY/MOVE logic.
-4. Optional icon column (shell icons via `System.Drawing` / P/Invoke, or a small cache).
-5. If binary size becomes critical: evaluate Avalonia + Native AOT, keeping the same models and command engine.
-
-**Portability mindset**
-
-Keep filesystem and command logic in plain C# (`CommandEngine`, models).  
-UI (WPF) stays thin so a later port only rewrites the presentation layer.
-
----
-
-## Coding conventions
-
-- Nullable reference types enabled.
-- Implicit usings enabled.
-- Prefer `async` for filesystem-heavy work that shows progress.
-- Do not add a Microsoft.VisualBasic dependency; use `InputDialog` instead.
-- When changing default buttons, update both `MainWindow.CreateDefaultButtons` and the reset path in `ButtonEditorWindow`.
+- Nullable reference types and implicit usings are on. WPF projects need `using System.IO;` explicitly.
+- Keep file-system logic in `Core/` (no WPF types) so it stays testable and portable.
+- File-system work that can take time runs on a worker thread and reports progress.

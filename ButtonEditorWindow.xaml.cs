@@ -8,11 +8,14 @@ namespace Opus4Net;
 public partial class ButtonEditorWindow : Window
 {
     public List<DopusButton> ResultButtons { get; private set; } = new();
+    /// <summary>True if the user pressed Reset to Defaults (the defaults are laid out for 7 × 6).</summary>
+    public bool WasReset { get; private set; }
 
     private readonly ObservableCollection<ButtonEditModel> _models = new();
     private ButtonEditModel? _current;
     private bool _loading;
     private bool _ready;
+    private TextBox? _lastArgsBox; // where a double-clicked token goes
 
     public ButtonEditorWindow(List<DopusButton> current, int focusIndex = -1)
     {
@@ -20,12 +23,17 @@ public partial class ButtonEditorWindow : Window
 
         try
         {
+            LeftArgsBox.GotKeyboardFocus += (_, _) => _lastArgsBox = LeftArgsBox;
+            RightArgsBox.GotKeyboardFocus += (_, _) => _lastArgsBox = RightArgsBox;
+            BuildFlagPanel(LeftFlagsPanel);
+            BuildFlagPanel(RightFlagsPanel);
+
             var source = current ?? new List<DopusButton>();
             for (int i = 0; i < source.Count; i++)
                 _models.Add(ButtonEditModel.FromDopusButton(i, source[i] ?? new DopusButton()));
-
-            while (_models.Count < 24)
-                _models.Add(ButtonEditModel.FromDopusButton(_models.Count, new DopusButton { Label = "", BackgroundHex = "#999999" }));
+            if (_models.Count == 0)
+                foreach (var b in DefaultButtons.Create())
+                    _models.Add(ButtonEditModel.FromDopusButton(_models.Count, b));
 
             ButtonList.ItemsSource = _models;
             _ready = true;
@@ -65,14 +73,15 @@ public partial class ButtonEditorWindow : Window
             try
             {
                 LabelBox.Text = _current.Label ?? "";
-                BgBox.Text = string.IsNullOrWhiteSpace(_current.BackgroundHex) ? "#AAAAAA" : _current.BackgroundHex;
-                FgBox.Text = string.IsNullOrWhiteSpace(_current.ForegroundHex) ? "#000000" : _current.ForegroundHex;
+                BgBox.Text = _current.BackgroundHex ?? "";
+                FgBox.Text = _current.ForegroundHex ?? "";
                 TooltipBox.Text = _current.Tooltip ?? "";
 
                 LeftType.SelectedIndex = _current.LeftIsExternal ? 1 : 0;
                 LeftCmdBox.Text = _current.LeftCommand ?? "";
                 LeftArgsBox.Text = _current.LeftArgs ?? "";
                 LeftSequenceCheck.IsChecked = _current.LeftIsSequence;
+                SetFlags(LeftFlagsPanel, _current.LeftFlags);
 
                 if (string.IsNullOrWhiteSpace(_current.RightCommand) && string.IsNullOrWhiteSpace(_current.RightArgs))
                     RightType.SelectedIndex = 2;
@@ -82,6 +91,7 @@ public partial class ButtonEditorWindow : Window
                 RightCmdBox.Text = _current.RightCommand ?? "";
                 RightArgsBox.Text = _current.RightArgs ?? "";
                 RightSequenceCheck.IsChecked = _current.RightIsSequence;
+                SetFlags(RightFlagsPanel, _current.RightFlags);
 
                 UpdateFieldLabels();
             }
@@ -105,14 +115,14 @@ public partial class ButtonEditorWindow : Window
 
         bool leftExt = LeftType.SelectedIndex == 1;
         if (LeftCmdLabel != null) LeftCmdLabel.Text = leftExt ? "Program:" : "Command:";
-        if (LeftArgsLabel != null)
-            LeftArgsLabel.Text = LeftSequenceCheck?.IsChecked == true ? "Sequence:" : "Arguments:";
+        if (LeftArgsLabel != null) LeftArgsLabel.Text = "Arguments:";
 
         bool rightNone = RightType.SelectedIndex == 2;
         bool rightExt = RightType.SelectedIndex == 1;
         if (RightCmdBox != null) RightCmdBox.IsEnabled = !rightNone;
         if (RightArgsBox != null) RightArgsBox.IsEnabled = !rightNone;
         if (RightSequenceCheck != null) RightSequenceCheck.IsEnabled = !rightNone;
+        if (RightFlagsPanel != null) RightFlagsPanel.IsEnabled = !rightNone;
         if (RightCmdLabel != null) RightCmdLabel.Text = rightExt ? "Program:" : "Command:";
     }
 
@@ -122,14 +132,16 @@ public partial class ButtonEditorWindow : Window
         if (LabelBox == null) return;
 
         _current.Label = LabelBox.Text?.Trim() ?? "";
-        _current.BackgroundHex = string.IsNullOrWhiteSpace(BgBox.Text) ? "#AAAAAA" : BgBox.Text.Trim();
-        _current.ForegroundHex = string.IsNullOrWhiteSpace(FgBox.Text) ? "#000000" : FgBox.Text.Trim();
+        // Blank colour = use the theme's default button colours.
+        _current.BackgroundHex = BgBox.Text?.Trim() ?? "";
+        _current.ForegroundHex = FgBox.Text?.Trim() ?? "";
         _current.Tooltip = TooltipBox.Text?.Trim() ?? "";
 
         _current.LeftIsExternal = LeftType.SelectedIndex == 1;
         _current.LeftCommand = LeftCmdBox.Text?.Trim() ?? "";
         _current.LeftArgs = LeftArgsBox.Text ?? "";
         _current.LeftIsSequence = LeftSequenceCheck.IsChecked == true;
+        _current.LeftFlags = GetFlags(LeftFlagsPanel);
 
         if (RightType.SelectedIndex == 2)
         {
@@ -137,6 +149,7 @@ public partial class ButtonEditorWindow : Window
             _current.RightCommand = "";
             _current.RightArgs = "";
             _current.RightIsSequence = false;
+            _current.RightFlags = FunctionFlags.None;
         }
         else
         {
@@ -144,6 +157,7 @@ public partial class ButtonEditorWindow : Window
             _current.RightCommand = RightCmdBox.Text?.Trim() ?? "";
             _current.RightArgs = RightArgsBox.Text ?? "";
             _current.RightIsSequence = RightSequenceCheck.IsChecked == true;
+            _current.RightFlags = GetFlags(RightFlagsPanel);
         }
 
         // Refresh display label without re-entering SelectionChanged via SelectedIndex bounce
@@ -153,13 +167,13 @@ public partial class ButtonEditorWindow : Window
 
     private void BgColour_Click(object sender, RoutedEventArgs e)
     {
-        string? hex = ColorPickerDialog.Pick(this, BgBox.Text);
+        string? hex = ColorPickerDialog.Pick(this, string.IsNullOrWhiteSpace(BgBox.Text) ? "#AAAAAA" : BgBox.Text);
         if (hex != null) BgBox.Text = hex;
     }
 
     private void FgColour_Click(object sender, RoutedEventArgs e)
     {
-        string? hex = ColorPickerDialog.Pick(this, FgBox.Text);
+        string? hex = ColorPickerDialog.Pick(this, string.IsNullOrWhiteSpace(FgBox.Text) ? "#000000" : FgBox.Text);
         if (hex != null) FgBox.Text = hex;
     }
 
@@ -195,16 +209,17 @@ public partial class ButtonEditorWindow : Window
         string? token = GetSelectedToken();
         if (token == null) return;
 
-        if (token is "{Rs}" or "{Rp}" or "{Rf}")
+        if (token is "{Rs}" or "{Rd}" or "{Rf}" or "{RF}")
         {
             string prompt = token switch
             {
-                "{Rs}" => "Enter text",
-                "{Rp}" => "Enter path",
-                "{Rf}" => "Enter filename",
-                _ => "Value"
+                "{Rs}" => "Enter text:",
+                "{Rd}" => "Select a directory:",
+                "{Rf}" => "Select a file:",
+                _ => "Select files:"
             };
-            token = $"{token[..3]}\"{prompt}\"}}";
+            // DOpus 4 form: {RsTitle: Default}
+            token = $"{token[..3]}{prompt}}}";
         }
         else if (token == "{env:}")
         {
@@ -222,12 +237,7 @@ public partial class ButtonEditorWindow : Window
     private void InsertRight_Click(object sender, RoutedEventArgs e) => InsertToken(RightArgsBox);
 
     private void TokenList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        if (RightArgsBox.IsKeyboardFocusWithin)
-            InsertToken(RightArgsBox);
-        else
-            InsertToken(LeftArgsBox);
-    }
+        => InsertToken(_lastArgsBox ?? LeftArgsBox);
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
@@ -256,41 +266,49 @@ public partial class ButtonEditorWindow : Window
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        var defaults = CreateDefaults();
+        WasReset = true;
+        var defaults = DefaultButtons.Create();
+        while (defaults.Count < _models.Count) defaults.Add(new DopusButton());
         _models.Clear();
         for (int i = 0; i < defaults.Count; i++)
             _models.Add(ButtonEditModel.FromDopusButton(i, defaults[i]));
         if (_models.Count > 0) ButtonList.SelectedIndex = 0;
     }
 
-    private static List<DopusButton> CreateDefaults()
+    // ---------- function flags ----------
+
+    private static readonly (FunctionFlags Flag, string Label, string Tip)[] FlagInfo =
     {
-        var list = new List<DopusButton>
-        {
-            new() { Label = "All", LeftCommand = "SELECTALL", RightCommand = "NONE", BackgroundHex = "#99AA99", Tooltip = "LMB Select All / RMB Deselect" },
-            new() { Label = "None", LeftCommand = "NONE", RightCommand = "SELECTALL", BackgroundHex = "#99AA99" },
-            new() { Label = "Invert", LeftCommand = "INVERT", BackgroundHex = "#99AA99" },
-            new() { Label = "Copy", LeftCommand = "COPY", RightCommand = "MOVE", BackgroundHex = "#88AACC", Tooltip = "LMB Copy / RMB Move" },
-            new() { Label = "Move", LeftCommand = "MOVE", RightCommand = "COPY", BackgroundHex = "#88AACC" },
-            new() { Label = "Delete", LeftCommand = "DELETE", BackgroundHex = "#CC7777" },
-            new() { Label = "Rename", LeftCommand = "RENAME", BackgroundHex = "#CCAA88" },
-            new() { Label = "MakeDir", LeftCommand = "MAKEDIR", LeftArgs = "{Rs\"New Directory Name\"}", BackgroundHex = "#AAAAAA" },
-            new() { Label = "Parent", LeftCommand = "PARENT", RightCommand = "ROOT", BackgroundHex = "#AAAAAA" },
-            new() { Label = "Root", LeftCommand = "ROOT", RightCommand = "DRIVES", BackgroundHex = "#AAAAAA" },
-            new() { Label = "Drives", LeftCommand = "DRIVES", BackgroundHex = "#AAAAAA" },
-            new() { Label = "Rescan", LeftCommand = "RESCAN", BackgroundHex = "#AAAAAA" },
-            new() { Label = "Swap", LeftCommand = "SWAP", BackgroundHex = "#BBAA88", Tooltip = "Swap Source ↔ Destination" },
-            new() { Label = "Read", LeftCommand = "READ", RightCommand = "HEXREAD", BackgroundHex = "#99BB99" },
-            new() { Label = "Hex", LeftCommand = "HEXREAD", RightCommand = "READ", BackgroundHex = "#99BB99" },
-            new() { Label = "CMD", LeftCommand = "cmd.exe", LeftArgs = "/k cd /d \"{s}\"", LeftIsExternal = true, BackgroundHex = "#BBBB88" },
-            new() { Label = "PowerShell", LeftCommand = "powershell.exe", LeftArgs = "-NoExit -Command \"Set-Location -LiteralPath '{s}'\"", LeftIsExternal = true, BackgroundHex = "#BBBB88" },
-            new() { Label = "Notepad", LeftCommand = "notepad.exe", LeftArgs = "{f}", LeftIsExternal = true, BackgroundHex = "#BBBB88" },
-            new() { Label = "Explorer", LeftCommand = "explorer.exe", LeftArgs = "\"{s}\"", LeftIsExternal = true, BackgroundHex = "#BBBB88" },
-            new() { Label = "Edit", LeftCommand = "notepad.exe", LeftArgs = "{f}", LeftIsExternal = true, BackgroundHex = "#BBBB88" },
-        };
-        while (list.Count < 24)
-            list.Add(new DopusButton { Label = "", BackgroundHex = "#999999" });
-        return list;
+        (FunctionFlags.DoAllFiles, "Do all files", "Run once per selected entry ({f} / {o} take each in turn)"),
+        (FunctionFlags.RunAsync, "Run async", "Don't wait for the program to finish"),
+        (FunctionFlags.OutputWindow, "Output window", "Run in a console window that waits for a key"),
+        (FunctionFlags.OutputToFile, "Output to viewer", "Capture the output and show it in the text viewer"),
+        (FunctionFlags.CdDestination, "CD destination", "Working directory = destination (default is source)"),
+        (FunctionFlags.RescanSource, "Rescan source", "Re-read the source window afterwards"),
+        (FunctionFlags.RescanDestination, "Rescan dest", "Re-read the destination window afterwards"),
+        (FunctionFlags.NoFilenameQuote, "No filename quote", "Don't put quotes round names from {f} {F} {o} {O}"),
+        (FunctionFlags.RecursiveDirs, "Recursive dirs", "Selected directories expand to all files inside them"),
+    };
+
+    private static void BuildFlagPanel(WrapPanel panel)
+    {
+        panel.Children.Clear();
+        foreach (var (flag, label, tip) in FlagInfo)
+            panel.Children.Add(new CheckBox { Content = label, Tag = flag, ToolTip = tip, Margin = new Thickness(0, 2, 12, 2) });
+    }
+
+    private static void SetFlags(WrapPanel panel, FunctionFlags flags)
+    {
+        foreach (CheckBox cb in panel.Children.OfType<CheckBox>())
+            cb.IsChecked = flags.HasFlag((FunctionFlags)cb.Tag);
+    }
+
+    private static FunctionFlags GetFlags(WrapPanel panel)
+    {
+        var f = FunctionFlags.None;
+        foreach (CheckBox cb in panel.Children.OfType<CheckBox>())
+            if (cb.IsChecked == true) f |= (FunctionFlags)cb.Tag;
+        return f;
     }
 }
 
@@ -306,8 +324,10 @@ internal class ButtonEditModel
     public bool RightIsExternal { get; set; }
     public bool LeftIsSequence { get; set; }
     public bool RightIsSequence { get; set; }
-    public string BackgroundHex { get; set; } = "#AAAAAA";
-    public string ForegroundHex { get; set; } = "#000000";
+    public FunctionFlags LeftFlags { get; set; }
+    public FunctionFlags RightFlags { get; set; }
+    public string BackgroundHex { get; set; } = "";
+    public string ForegroundHex { get; set; } = "";
     public string Tooltip { get; set; } = "";
 
     public string DisplayLabel
@@ -332,8 +352,10 @@ internal class ButtonEditModel
         RightIsExternal = b.RightIsExternal,
         LeftIsSequence = b.LeftIsSequence,
         RightIsSequence = b.RightIsSequence,
-        BackgroundHex = string.IsNullOrWhiteSpace(b.BackgroundHex) ? "#AAAAAA" : b.BackgroundHex,
-        ForegroundHex = string.IsNullOrWhiteSpace(b.ForegroundHex) ? "#000000" : b.ForegroundHex,
+        LeftFlags = b.LeftFlags,
+        RightFlags = b.RightFlags,
+        BackgroundHex = b.BackgroundHex ?? "",
+        ForegroundHex = b.ForegroundHex ?? "",
         Tooltip = b.Tooltip ?? ""
     };
 
@@ -348,6 +370,8 @@ internal class ButtonEditModel
         RightIsExternal = RightIsExternal,
         LeftIsSequence = LeftIsSequence,
         RightIsSequence = RightIsSequence,
+        LeftFlags = LeftFlags,
+        RightFlags = RightFlags,
         BackgroundHex = BackgroundHex,
         ForegroundHex = ForegroundHex,
         Tooltip = Tooltip

@@ -26,6 +26,11 @@ public partial class ConfigureHubWindow : Window
         Main?.OpenThemeEditor();
     }
 
+    private void Options_Click(object sender, RoutedEventArgs e)
+    {
+        Main?.OpenOptions();
+    }
+
     private void Reload_Click(object sender, RoutedEventArgs e)
     {
         Main?.ReloadConfiguration();

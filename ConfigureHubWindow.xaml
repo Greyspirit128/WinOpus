@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="WinOpus Configuration"
-        Height="320" Width="360"
+        Height="360" Width="360"
         WindowStartupLocation="CenterOwner" Background="#AAAAAA"
         FontFamily="Consolas" ResizeMode="NoResize">
     <Border BorderThickness="2" BorderBrush="#FFFFFF" Margin="8">
@@ -20,6 +20,8 @@
                         Click="Drives_Click" ToolTip="Edit drive column mappings"/>
                 <Button Content="Colours / Screen…" Height="32" Margin="0,0,0,6" Style="{StaticResource OpusButton}"
                         Click="Colours_Click" ToolTip="Interface colour theme"/>
+                <Button Content="Options / layout…" Height="32" Margin="0,0,0,6" Style="{StaticResource OpusButton}"
+                        Click="Options_Click" ToolTip="Button bank size, copy and delete behaviour"/>
                 <Button Content="Reload from disk" Height="32" Margin="0,0,0,6" Style="{StaticResource OpusButton}"
                         Click="Reload_Click"/>
             </StackPanel>

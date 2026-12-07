@@ -48,9 +48,11 @@ public partial class DriveEditorWindow : Window
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
-        string? current = (DriveGrid.SelectedItem as DriveButton)?.Path ?? @"C:\";
-        string? path = InputDialog.Prompt(this, "Enter folder path to map:", "Browse / Enter Path", current);
-        if (string.IsNullOrWhiteSpace(path)) return;
+        string current = (DriveGrid.SelectedItem as DriveButton)?.Path ?? @"C:\";
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = "Folder to map" };
+        if (Directory.Exists(current)) picker.InitialDirectory = current;
+        if (picker.ShowDialog(this) != true) return;
+        string path = picker.FolderName;
 
         path = path.Trim().Trim('"');
         if (DriveGrid.SelectedItem is DriveButton d)

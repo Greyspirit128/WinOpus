@@ -59,6 +59,48 @@
             </Setter>
         </Style>
 
+        <!-- Bevel colours for bank buttons; replaced from the theme at run time -->
+        <SolidColorBrush x:Key="BevelLight" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="BevelDark" Color="#000000"/>
+
+        <!--
+            DOpus 4 bank button: flat colour, 1px light top/left, 1px dark bottom/right,
+            no gaps between buttons, no hover effect. Pressed = bevel inverted.
+        -->
+        <Style x:Key="BankButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Hi" Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource BevelLight}" BorderThickness="1,1,0,0"
+                                SnapsToDevicePixels="True">
+                            <Border x:Name="Lo" BorderBrush="{DynamicResource BevelDark}" BorderThickness="0,0,1,1"
+                                    SnapsToDevicePixels="True">
+                                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Hi" Property="BorderBrush" Value="{DynamicResource BevelDark}"/>
+                                <Setter TargetName="Lo" Property="BorderBrush" Value="{DynamicResource BevelLight}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="DriveButton" TargetType="Button" BasedOn="{StaticResource OpusButton}">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Padding" Value="2,2"/>

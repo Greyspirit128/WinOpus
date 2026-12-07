@@ -21,14 +21,17 @@ public partial class ThemeDialog : Window
         ("TopBarBackground",      "Top bar background",      t => t.TopBarBackground,      (t, v) => t.TopBarBackground = v),
         ("TopBarForeground",      "Top bar text",            t => t.TopBarForeground,      (t, v) => t.TopBarForeground = v),
         ("PathBarBackground",     "Path bar background",     t => t.PathBarBackground,     (t, v) => t.PathBarBackground = v),
-        ("DriveStripBackground",  "Drive strip background",  t => t.DriveStripBackground,  (t, v) => t.DriveStripBackground = v),
+        ("DriveStripBackground",  "Drive column background",  t => t.DriveStripBackground,  (t, v) => t.DriveStripBackground = v),
         ("DefaultButtonBackground","Default button bg",      t => t.DefaultButtonBackground,(t,v) => t.DefaultButtonBackground = v),
         ("DefaultButtonForeground","Default button text",    t => t.DefaultButtonForeground,(t,v) => t.DefaultButtonForeground = v),
         ("SelectedItemBackground","Selected item bg",        t => t.SelectedItemBackground,(t, v) => t.SelectedItemBackground = v),
         ("SelectedItemForeground","Selected item text",      t => t.SelectedItemForeground,(t, v) => t.SelectedItemForeground = v),
         ("DirectoryForeground",   "Directory name colour",   t => t.DirectoryForeground,   (t, v) => t.DirectoryForeground = v),
+        ("FileForeground",        "File name colour",        t => t.FileForeground,        (t, v) => t.FileForeground = v),
         ("DriveButtonBackground", "Drive button background", t => t.DriveButtonBackground, (t, v) => t.DriveButtonBackground = v),
         ("DriveButtonForeground", "Drive button text",       t => t.DriveButtonForeground, (t, v) => t.DriveButtonForeground = v),
+        ("BevelLight",            "Button bevel, light edge", t => t.BevelLight,           (t, v) => t.BevelLight = v),
+        ("BevelDark",             "Button bevel, dark edge",  t => t.BevelDark,            (t, v) => t.BevelDark = v),
     };
 
     public ThemeDialog(UiTheme current)
@@ -36,6 +39,33 @@ public partial class ThemeDialog : Window
         InitializeComponent();
         ResultTheme = Clone(current);
         BuildFields();
+        BuildFontPickers();
+    }
+
+    private void BuildFontPickers()
+    {
+        var families = Fonts.SystemFontFamilies.Select(f => f.Source).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var box in new[] { ButtonFontBox, ListerFontBox })
+            foreach (var f in families) box.Items.Add(f);
+        foreach (var box in new[] { ButtonSizeBox, ListerSizeBox })
+            foreach (var size in new[] { 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20 }) box.Items.Add(size.ToString());
+        ShowFonts(ResultTheme);
+    }
+
+    private void ShowFonts(UiTheme t)
+    {
+        ButtonFontBox.Text = t.ButtonFont;
+        ButtonSizeBox.Text = t.ButtonFontSize.ToString("0.#");
+        ListerFontBox.Text = t.ListerFont;
+        ListerSizeBox.Text = t.ListerFontSize.ToString("0.#");
+    }
+
+    private void CommitFonts()
+    {
+        if (!string.IsNullOrWhiteSpace(ButtonFontBox.Text)) ResultTheme.ButtonFont = ButtonFontBox.Text.Trim();
+        if (!string.IsNullOrWhiteSpace(ListerFontBox.Text)) ResultTheme.ListerFont = ListerFontBox.Text.Trim();
+        if (double.TryParse(ButtonSizeBox.Text, out double bs)) ResultTheme.ButtonFontSize = Math.Clamp(bs, 6, 40);
+        if (double.TryParse(ListerSizeBox.Text, out double ls)) ResultTheme.ListerFontSize = Math.Clamp(ls, 6, 40);
     }
 
     private void BuildFields()
@@ -120,6 +150,7 @@ public partial class ThemeDialog : Window
     private void Apply_Click(object sender, RoutedEventArgs e)
     {
         CommitBoxesToTheme();
+        CommitFonts();
         DialogResult = true;
         Close();
     }
@@ -137,6 +168,7 @@ public partial class ThemeDialog : Window
     private void ApplyPreset(UiTheme t)
     {
         ResultTheme = t;
+        ShowFonts(t);
         foreach (var (key, _, get, _) in Fields)
         {
             if (_boxes.TryGetValue(key, out var box))
@@ -165,47 +197,39 @@ public partial class ThemeDialog : Window
         SelectedItemBackground = "#1A5276",
         SelectedItemForeground = "#FFFFFF",
         DirectoryForeground = "#5DADE2",
+        FileForeground = "#DDDDDD",
         DriveButtonBackground = "#1A6B6B",
         DriveButtonForeground = "#EEEEEE"
     };
 
+    /// <summary>Directory Opus 4 on an Amiga: grey screen, blue/orange/purple/red palette.</summary>
     public static UiTheme Amiga() => new()
     {
-        WindowBackground = "#999999",
-        ListerBackground = "#AAAAAA",
-        SourceHeader = "#FF8800",
-        DestHeader = "#446688",
-        ButtonBankBackground = "#888888",
-        TopBarBackground = "#0055AA",
-        TopBarForeground = "#FFFFFF",
-        PathBarBackground = "#A0A0A0",
-        DriveStripBackground = "#777777",
-        DefaultButtonBackground = "#BBBBBB",
+        WindowBackground = "#ADAAAD",
+        ListerBackground = "#ADAAAD",
+        SourceHeader = "#CA2200",
+        DestHeader = "#6B6B6B",
+        ButtonBankBackground = "#ADAAAD",
+        TopBarBackground = "#ADAAAD",
+        TopBarForeground = "#000000",
+        PathBarBackground = "#ADAAAD",
+        DriveStripBackground = "#ADAAAD",
+        DefaultButtonBackground = "#ADAAAD",
         DefaultButtonForeground = "#000000",
-        SelectedItemBackground = "#0055AA",
+        SelectedItemBackground = "#0055BD",
         SelectedItemForeground = "#FFFFFF",
-        DirectoryForeground = "#0000AA",
-        DriveButtonBackground = "#66AAAA",
-        DriveButtonForeground = "#000000"
+        DirectoryForeground = "#0055BD",
+        FileForeground = "#000000",
+        DriveButtonBackground = "#ADAAAD",
+        DriveButtonForeground = "#000000",
+        BevelLight = "#FFFFFF",
+        BevelDark = "#000000",
+        ButtonFont = "Consolas",
+        ButtonFontSize = 13,
+        ListerFont = "Consolas",
+        ListerFontSize = 12
     };
 
-    private static UiTheme Clone(UiTheme t) => new()
-    {
-        WindowBackground = t.WindowBackground,
-        ListerBackground = t.ListerBackground,
-        SourceHeader = t.SourceHeader,
-        DestHeader = t.DestHeader,
-        ButtonBankBackground = t.ButtonBankBackground,
-        TopBarBackground = t.TopBarBackground,
-        TopBarForeground = t.TopBarForeground,
-        PathBarBackground = t.PathBarBackground,
-        DriveStripBackground = t.DriveStripBackground,
-        DefaultButtonBackground = t.DefaultButtonBackground,
-        DefaultButtonForeground = t.DefaultButtonForeground,
-        SelectedItemBackground = t.SelectedItemBackground,
-        SelectedItemForeground = t.SelectedItemForeground,
-        DirectoryForeground = t.DirectoryForeground,
-        DriveButtonBackground = t.DriveButtonBackground,
-        DriveButtonForeground = t.DriveButtonForeground
-    };
+    private static UiTheme Clone(UiTheme t)
+        => System.Text.Json.JsonSerializer.Deserialize<UiTheme>(System.Text.Json.JsonSerializer.Serialize(t)) ?? new UiTheme();
 }
