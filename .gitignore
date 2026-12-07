@@ -4,7 +4,8 @@ obj/
 dist/
 *.user
 .vs/
-
+.gitignore
+.gitattributes
 # Settings written at runtime next to the exe (when running from the project folder)
 buttons.json
 theme.json
